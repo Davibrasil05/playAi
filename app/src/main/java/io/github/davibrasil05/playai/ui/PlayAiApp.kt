@@ -60,7 +60,12 @@ fun PlayAiApp() {
                 entry<ProfileRoute> { ProfileScreen()}
                 entry<CatalogRoute> { CatalogScreen(onGameClick = {gameId -> backStack.add(
                     GameDetailRoute(gameId))})}
-                entry<GameDetailRoute> { route -> GameDetailScreen(gameId = route.gameId) }
+                entry<GameDetailRoute> { route ->
+                    GameDetailScreen(
+                        gameId = route.gameId,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
             }
         )
 

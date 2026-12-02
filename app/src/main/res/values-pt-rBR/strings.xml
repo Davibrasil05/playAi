@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">GameAi</string>
     <string name="destination_discover">Descubra</string>
     <string name="destination_catalog">Catálogo</string>
     <string name="destination_profile">Perfil</string>
-    <string name ="game_detail_title">Jogo #%1$d</string>
-    <string name="catalog_error_message">Não foi possível carregar os jogos</string>
     <string name="action_retry">Tentar de novo</string>
+    <string name="action_back">Voltar</string>
+    <string name="catalog_error_message">Não foi possível carregar os jogos</string>
+    <string name="detail_error_message">Não foi possível carregar este jogo</string>
+    <string name="detail_about">Sobre</string>
+    <string name="detail_genres">Gêneros</string>
+    <string name="detail_platforms">Plataformas</string>
+    <string name="detail_screenshots">Imagens</string>
+    <string name="detail_read_more">Ler mais</string>
+    <string name="detail_show_less">Mostrar menos</string>
+    <string name="detail_data_source">Dados da RAWG</string>
 </resources>
