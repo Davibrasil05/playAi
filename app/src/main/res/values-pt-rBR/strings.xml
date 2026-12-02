@@ -14,4 +14,21 @@
     <string name="detail_read_more">Ler mais</string>
     <string name="detail_show_less">Mostrar menos</string>
     <string name="detail_data_source">Dados da RAWG</string>
+    <string name="detail_your_status">Seu status</string>
+    <string name="status_want_to_play">Quero jogar</string>
+    <string name="status_playing">Jogando</string>
+    <string name="status_completed">Zerei</string>
+    <string name="detail_your_rating">Sua nota</string>
+    <string name="detail_rating_hint">Marque como Zerei pra dar sua nota</string>
+    <string-array name="rating_labels">
+        <item>Não curti</item>
+        <item>Mais ou menos</item>
+        <item>Bom</item>
+        <item>Muito bom</item>
+        <item>Obra-prima</item>
+    </string-array>
+    <plurals name="rating_stars">
+        <item quantity="one">%d estrela</item>
+        <item quantity="other">%d estrelas</item>
+    </plurals>
 </resources>

@@ -16,4 +16,21 @@
     <string name="detail_read_more">Read more</string>
     <string name="detail_show_less">Show less</string>
     <string name="detail_data_source">Data from RAWG</string>
+    <string name="detail_your_status">Your status</string>
+    <string name="status_want_to_play">Want to play</string>
+    <string name="status_playing">Playing</string>
+    <string name="status_completed">Completed</string>
+    <string name="detail_your_rating">Your rating</string>
+    <string name="detail_rating_hint">Mark it as Completed to rate it</string>
+    <string-array name="rating_labels">
+        <item>Didn\'t like it</item>
+        <item>It\'s okay</item>
+        <item>Good</item>
+        <item>Great</item>
+        <item>Masterpiece</item>
+    </string-array>
+    <plurals name="rating_stars">
+        <item quantity="one">%d star</item>
+        <item quantity="other">%d stars</item>
+    </plurals>
 </resources>

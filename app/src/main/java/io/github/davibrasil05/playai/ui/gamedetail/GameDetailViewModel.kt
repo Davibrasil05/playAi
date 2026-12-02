@@ -7,9 +7,14 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.davibrasil05.playai.data.repository.GameRepository
+import io.github.davibrasil05.playai.data.repository.LibraryRepository
+import io.github.davibrasil05.playai.model.GameDetails
+import io.github.davibrasil05.playai.model.GameStatus
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import java.io.IOException
@@ -17,7 +22,8 @@ import java.io.IOException
 @HiltViewModel(assistedFactory = GameDetailViewModel.Factory::class)
 class GameDetailViewModel @AssistedInject constructor(
     @Assisted private val gameId: Int,
-    private val repository: GameRepository,
+    private val gameRepository: GameRepository,
+    private val libraryRepository: LibraryRepository,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -25,23 +31,56 @@ class GameDetailViewModel @AssistedInject constructor(
         fun create(gameId: Int): GameDetailViewModel
     }
 
-    private val _uiState = MutableStateFlow<GameDetailUiState>(GameDetailUiState.Loading)
-    val uiState: StateFlow<GameDetailUiState> = _uiState.asStateFlow()
+    // null while loading; success or failure once the RAWG request finishes
+    private val gameResult = MutableStateFlow<Result<GameDetails>?>(null)
+
+    val uiState: StateFlow<GameDetailUiState> = combine(
+        gameResult,
+        libraryRepository.observeEntry(gameId),
+    ) { result, libraryEntry ->
+        when {
+            result == null -> GameDetailUiState.Loading
+            result.isFailure -> GameDetailUiState.Error
+            else -> GameDetailUiState.Success(result.getOrThrow(), libraryEntry)
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = GameDetailUiState.Loading,
+    )
 
     init {
         loadGame()
     }
 
     fun loadGame() {
-        _uiState.value = GameDetailUiState.Loading
+        gameResult.value = null
         viewModelScope.launch {
-            _uiState.value = try {
-                GameDetailUiState.Success(repository.getGameDetails(gameId))
+            gameResult.value = try {
+                Result.success(gameRepository.getGameDetails(gameId))
             } catch (e: IOException) {
-                GameDetailUiState.Error
+                Result.failure(e)
             } catch (e: HttpException) {
-                GameDetailUiState.Error
+                Result.failure(e)
             }
+        }
+    }
+
+    /** Tapping the current status again removes the game from the library. */
+    fun onStatusSelected(status: GameStatus) {
+        val state = uiState.value as? GameDetailUiState.Success ?: return
+        val newStatus = status.takeIf { it != state.libraryEntry?.status }
+        viewModelScope.launch {
+            libraryRepository.setStatus(state.game, newStatus)
+        }
+    }
+
+    /** Tapping the current rating again clears it. */
+    fun onRatingSelected(rating: Int) {
+        val state = uiState.value as? GameDetailUiState.Success ?: return
+        val newRating = rating.takeIf { it != state.libraryEntry?.userRating }
+        viewModelScope.launch {
+            libraryRepository.setRating(gameId, newRating)
         }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.davibrasil05.playai.ui.gamedetail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -51,6 +54,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import io.github.davibrasil05.playai.R
 import io.github.davibrasil05.playai.model.GameDetails
+import io.github.davibrasil05.playai.model.GameStatus
+import io.github.davibrasil05.playai.model.LibraryEntry
 import io.github.davibrasil05.playai.ui.theme.PlayAiTheme
 
 @Composable
@@ -68,6 +73,8 @@ fun GameDetailScreen(
         uiState = uiState,
         onBack = onBack,
         onRetry = viewModel::loadGame,
+        onStatusSelected = viewModel::onStatusSelected,
+        onRatingSelected = viewModel::onRatingSelected,
         modifier = modifier,
     )
 }
@@ -77,6 +84,8 @@ private fun GameDetailContent(
     uiState: GameDetailUiState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onStatusSelected: (GameStatus) -> Unit,
+    onRatingSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -90,7 +99,12 @@ private fun GameDetailContent(
             when (uiState) {
                 GameDetailUiState.Loading -> CircularProgressIndicator()
                 GameDetailUiState.Error -> GameDetailError(onRetry = onRetry)
-                is GameDetailUiState.Success -> GameDetailBody(game = uiState.game)
+                is GameDetailUiState.Success -> GameDetailBody(
+                    game = uiState.game,
+                    libraryEntry = uiState.libraryEntry,
+                    onStatusSelected = onStatusSelected,
+                    onRatingSelected = onRatingSelected,
+                )
             }
         }
     }
@@ -113,7 +127,12 @@ private fun GameDetailError(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun GameDetailBody(game: GameDetails) {
+private fun GameDetailBody(
+    game: GameDetails,
+    libraryEntry: LibraryEntry?,
+    onStatusSelected: (GameStatus) -> Unit,
+    onRatingSelected: (Int) -> Unit,
+) {
     val placeholder = ColorPainter(MaterialTheme.colorScheme.outlineVariant)
 
     LazyColumn(
@@ -135,6 +154,20 @@ private fun GameDetailBody(game: GameDetails) {
             )
         }
         item { GameHeader(game = game, modifier = Modifier.padding(horizontal = 20.dp)) }
+        item {
+            DetailSection(title = stringResource(R.string.detail_your_status)) {
+                StatusSelector(selected = libraryEntry?.status, onStatusSelected = onStatusSelected)
+            }
+        }
+        item {
+            DetailSection(title = stringResource(R.string.detail_your_rating)) {
+                RatingSelector(
+                    rating = libraryEntry?.userRating,
+                    enabled = libraryEntry?.status == GameStatus.COMPLETED,
+                    onRatingSelected = onRatingSelected,
+                )
+            }
+        }
         if (game.description.isNotBlank()) {
             item {
                 DetailSection(title = stringResource(R.string.detail_about)) {
@@ -240,6 +273,79 @@ private fun GameHeader(game: GameDetails, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun StatusSelector(
+    selected: GameStatus?,
+    onStatusSelected: (GameStatus) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GameStatus.entries.forEach { status ->
+            val isSelected = status == selected
+            Surface(
+                selected = isSelected,
+                onClick = { onStatusSelected(status) },
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
+                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground,
+            ) {
+                Text(
+                    text = stringResource(status.labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RatingSelector(
+    rating: Int?,
+    enabled: Boolean,
+    onRatingSelected: (Int) -> Unit,
+) {
+    val labels = stringArrayResource(R.array.rating_labels)
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row {
+            (1..5).forEach { star ->
+                val filled = rating != null && star <= rating
+                IconButton(
+                    onClick = { onRatingSelected(star) },
+                    enabled = enabled,
+                ) {
+                    Icon(
+                        painter = painterResource(if (filled) R.drawable.ic_star else R.drawable.ic_star_outline),
+                        contentDescription = pluralStringResource(R.plurals.rating_stars, star, star),
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            text = when {
+                !enabled -> stringResource(R.string.detail_rating_hint)
+                rating != null -> labels[rating - 1]
+                else -> ""
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@get:StringRes
+private val GameStatus.labelRes: Int
+    get() = when (this) {
+        GameStatus.WANT_TO_PLAY -> R.string.status_want_to_play
+        GameStatus.PLAYING -> R.string.status_playing
+        GameStatus.COMPLETED -> R.string.status_completed
+    }
+
+@Composable
 private fun DetailSection(
     title: String,
     content: @Composable () -> Unit,
@@ -339,6 +445,9 @@ private fun GameDetailBodyPreview() {
                     platforms = listOf("PC", "PlayStation 5", "Nintendo Switch"),
                     screenshotUrls = emptyList(),
                 ),
+                libraryEntry = null,
+                onStatusSelected = {},
+                onRatingSelected = {},
             )
         }
     }
